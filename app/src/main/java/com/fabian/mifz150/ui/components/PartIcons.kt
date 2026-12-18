@@ -1,6 +1,7 @@
 package com.fabian.mifz150.ui.components
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Highlight
@@ -22,6 +23,7 @@ val MotoPart.icon: ImageVector
         MotoPart.TANK -> Icons.Rounded.LocalGasStation
         MotoPart.FRONT_END -> Icons.Rounded.Tune
         MotoPart.LIGHTS -> Icons.Rounded.Highlight
+        MotoPart.EXHAUST -> Icons.Rounded.Air
         MotoPart.GENERAL -> Icons.Rounded.TwoWheeler
     }
 

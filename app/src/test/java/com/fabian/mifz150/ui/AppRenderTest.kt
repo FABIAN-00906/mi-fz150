@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -107,6 +108,11 @@ class AppRenderTest {
         render(dark = true) { MiFzNavigation() }
         compose.onNodeWithText("¿Qué más, Fabián?").assertExists()
         capture("03-inicio-oscuro")
+        compose.onNodeWithContentDescription("Encender la moto").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Apagar la moto").assertExists()
+        capture("03b-moto-encendida")
         compose.onNodeWithText("Motor").performClick()
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()

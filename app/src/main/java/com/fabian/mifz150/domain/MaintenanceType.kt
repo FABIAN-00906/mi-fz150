@@ -37,6 +37,8 @@ enum class MaintenanceType(
 
     BULBS("Bombillos y luces", MotoPart.LIGHTS, null, null),
 
+    EXHAUST_CHECK("Revisión de exhosto y empaque", MotoPart.EXHAUST, null, null),
+
     MECHANIC_VISIT("Revisión en el taller", MotoPart.GENERAL, 3_000, 120),
     TIRE_PRESSURE("Presión de llantas", MotoPart.GENERAL, null, 15),
     WASH("Lavada", MotoPart.GENERAL, null, 15),
