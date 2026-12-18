@@ -218,6 +218,7 @@ private fun MotoStage(selected: MotoPart?, partStates: Map<MotoPart, DueState>, 
             partStates = partStates,
             onSelect = onSelect,
             modifier = Modifier.matchParentSize(),
+            showControls = true,
         )
         AnimatedVisibility(
             visible = selected == null,
@@ -228,7 +229,7 @@ private fun MotoStage(selected: MotoPart?, partStates: Map<MotoPart, DueState>, 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.TouchApp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    " Toca una parte de la moto",
+                    " Toca una parte o arrastra para girarla",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

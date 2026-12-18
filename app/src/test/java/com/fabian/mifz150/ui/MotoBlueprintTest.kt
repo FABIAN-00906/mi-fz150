@@ -33,4 +33,32 @@ class MotoBlueprintTest {
         assertThat(zoomed.x).isWithin(0.01f).of(785f)
         assertThat(zoomed.y).isWithin(0.01f).of(430f)
     }
+
+    @Test
+    fun `al girar la moto los toques siguen cayendo en su parte`() {
+        listOf(-55f, MotoBlueprint.DEFAULT_YAW, 30f).forEach { yaw ->
+            MotoBlueprint.hotspots.forEach { spot ->
+                val onScreen = MotoBlueprint.project(spot.center, spot.z, yaw)
+                assertThat(MotoBlueprint.hitTest(onScreen, yaw)).isEqualTo(spot.part)
+            }
+        }
+    }
+
+    @Test
+    fun `la proyeccion gira sobre el eje y sube el lado lejano`() {
+        val pivot = Offset(MotoBlueprint.PIVOT_X, 300f)
+        assertThat(MotoBlueprint.project(pivot, 0f, 40f)).isEqualTo(pivot)
+        val far = MotoBlueprint.project(pivot, 50f, 0f)
+        assertThat(far.y).isLessThan(300f)
+        val front = MotoBlueprint.project(MotoBlueprint.frontHub, 0f, 45f)
+        assertThat(front.x).isLessThan(MotoBlueprint.frontHub.x)
+    }
+
+    @Test
+    fun `todas las partes con zona tienen dibujo`() {
+        MotoBlueprint.hotspots.forEach { spot ->
+            val drawn = MotoBlueprint.parts[spot.part] ?: MotoBlueprint.hiddenParts[spot.part]
+            assertThat(drawn).isNotEmpty()
+        }
+    }
 }

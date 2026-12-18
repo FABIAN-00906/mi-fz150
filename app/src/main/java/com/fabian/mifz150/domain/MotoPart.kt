@@ -10,5 +10,6 @@ enum class MotoPart(val label: String, val description: String) {
     TANK("Tanque e inyección", "Tanque, filtro de aire e inyección"),
     FRONT_END("Suspensión y dirección", "Telescópicas, dirección y líquido de frenos"),
     LIGHTS("Luces", "Farola, direccionales y stop"),
+    EXHAUST("Exhosto", "Exhosto, silenciador y empaque del múltiple"),
     GENERAL("Moto completa", "Revisiones generales, lavadas y presión de llantas"),
 }
