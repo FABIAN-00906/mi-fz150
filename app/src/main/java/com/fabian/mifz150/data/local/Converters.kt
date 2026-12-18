@@ -24,4 +24,7 @@ class Converters {
 
     @TypeConverter fun kindToName(kind: PlanKind?): String? = kind?.name
     @TypeConverter fun nameToKind(name: String?): PlanKind? = name?.let(PlanKind::valueOf)
+
+    @TypeConverter fun ownerToName(owner: AttachmentOwner?): String? = owner?.name
+    @TypeConverter fun nameToOwner(name: String?): AttachmentOwner? = name?.let(AttachmentOwner::valueOf)
 }

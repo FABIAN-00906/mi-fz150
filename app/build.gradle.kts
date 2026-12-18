@@ -58,6 +58,10 @@ android {
         compose = true
     }
 
+    // Los esquemas de Room van en los assets de debug para que Robolectric pruebe las
+    // migraciones (las pruebas unitarias leen los assets de la variante). El APK release no los lleva.
+    sourceSets.getByName("debug").assets.srcDir("$projectDir/schemas")
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -95,6 +99,10 @@ dependencies {
     implementation(libs.work.runtime.ktx)
     implementation(libs.datastore.preferences)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
 
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)

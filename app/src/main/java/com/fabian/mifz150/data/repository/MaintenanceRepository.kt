@@ -17,6 +17,7 @@ import java.time.LocalDate
 
 class MaintenanceRepository(
     private val db: MiFzDatabase,
+    private val odometer: OdometerRepository,
     private val clock: Clock,
 ) {
     private val dao = db.maintenanceDao()
@@ -27,19 +28,22 @@ class MaintenanceRepository(
     val intervals: Flow<Map<MaintenanceType, ServiceInterval>> =
         dao.observeOverrides().map(::resolveIntervals)
 
-    /** Estado de cada tipo de mantenimiento según el kilometraje actual y la fecha de hoy. */
+    /**
+     * Estado de cada tipo de mantenimiento según el kilometraje estimado de hoy (el real,
+     * o más si por el ritmo de uso ya debe ir más adelante) y la fecha de hoy.
+     */
     val reminders: Flow<List<Reminder>> = combine(
         records,
         intervals,
-        profileDao.observeMotorcycle(),
-    ) { records, intervals, moto ->
-        buildReminders(records, intervals, moto?.odometerKm ?: 0, LocalDate.now(clock))
+        odometer.estimate,
+    ) { records, intervals, estimate ->
+        buildReminders(records, intervals, estimate.estimatedKm, LocalDate.now(clock))
     }
 
     suspend fun currentReminders(): List<Reminder> = buildReminders(
         dao.getAll(),
         resolveIntervals(dao.getOverrides()),
-        profileDao.getMotorcycle()?.odometerKm ?: 0,
+        odometer.currentEstimate().estimatedKm,
         LocalDate.now(clock),
     )
 
@@ -49,6 +53,7 @@ class MaintenanceRepository(
     suspend fun save(record: MaintenanceEntity): Long = db.withTransaction {
         val id = dao.upsert(record)
         val km = record.odometerKm
+        if (km != null) odometer.record(km, record.date)
         val moto = profileDao.getMotorcycle()
         if (km != null && moto != null && km > moto.odometerKm) {
             profileDao.upsertMotorcycle(moto.copy(odometerKm = km, odometerUpdatedOn = LocalDate.now(clock)))
