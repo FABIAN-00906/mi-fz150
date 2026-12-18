@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fabian.mifz150.AppContainer
 import com.fabian.mifz150.data.local.DocumentEntity
+import com.fabian.mifz150.data.local.FuelEntity
 import com.fabian.mifz150.data.local.MaintenanceEntity
 import com.fabian.mifz150.data.local.MotorcycleEntity
 import com.fabian.mifz150.data.local.PurchaseEntity
@@ -24,6 +25,8 @@ import com.fabian.mifz150.data.local.RiderEntity
 import com.fabian.mifz150.domain.DocumentType
 import com.fabian.mifz150.domain.MaintenanceType
 import com.fabian.mifz150.domain.MotoPart
+import com.fabian.mifz150.ui.expenses.ExpensesScreen
+import com.fabian.mifz150.ui.fuel.FuelScreen
 import com.fabian.mifz150.ui.navigation.MiFzNavigation
 import com.fabian.mifz150.ui.onboarding.OnboardingScreen
 import com.fabian.mifz150.ui.theme.MiFzTheme
@@ -63,6 +66,10 @@ class AppRenderTest {
         container.maintenance.save(MaintenanceEntity(type = MaintenanceType.BATTERY_CHANGE, date = today.minusDays(200), costCop = 180_000))
         container.shopping.savePurchase(PurchaseEntity(name = "Llanta trasera", brand = "Kasarena", part = MotoPart.REAR_WHEEL, priceCop = 279_000, date = today.minusDays(20)))
         container.garage.saveDocument(DocumentEntity(type = DocumentType.SOAT, expiresOn = today.plusDays(12)))
+        container.fuel.save(FuelEntity(date = today.minusDays(60), odometerKm = 21_300, gallons = 2.8, totalCop = 44_800))
+        container.fuel.save(FuelEntity(date = today.minusDays(45), odometerKm = 21_620, gallons = 3.1, totalCop = 49_600, station = "Terpel"))
+        container.fuel.save(FuelEntity(date = today.minusDays(28), odometerKm = 21_950, gallons = 1.2, totalCop = 19_800, fullTank = false))
+        container.fuel.save(FuelEntity(date = today.minusDays(14), odometerKm = 22_300, gallons = 2.4, totalCop = 39_600, station = "Primax"))
     }
 
     private fun render(dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
@@ -123,5 +130,21 @@ class AppRenderTest {
         compose.onNodeWithText("Historial").performClick()
         compose.waitForIdle()
         capture("08-historial")
+    }
+
+    @Test
+    fun gasolina_y_gastos() {
+        seed()
+        render(dark = true) { FuelScreen(onBack = {}, onAdd = {}, onOpen = {}) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Terpel", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        capture("09-gasolina")
+    }
+
+    @Test
+    fun gastos_en_graficas() {
+        seed()
+        render(dark = false) { ExpensesScreen(onBack = {}) }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Gasolina", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        capture("10-gastos")
     }
 }
