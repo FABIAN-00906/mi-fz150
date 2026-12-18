@@ -13,11 +13,13 @@ import com.fabian.mifz150.data.repository.OdometerRepository
 import com.fabian.mifz150.domain.FuelStats
 import com.fabian.mifz150.domain.OdometerEstimate
 import com.fabian.mifz150.data.repository.MaintenanceRepository
+import com.fabian.mifz150.data.repository.SettingsRepository
 import com.fabian.mifz150.data.repository.ShoppingRepository
 import com.fabian.mifz150.domain.DueState
 import com.fabian.mifz150.domain.ExpiryCalculator
 import com.fabian.mifz150.domain.ExpiryState
 import com.fabian.mifz150.domain.ExpiryStatus
+import com.fabian.mifz150.domain.MotoLook
 import com.fabian.mifz150.domain.MotoPart
 import com.fabian.mifz150.domain.Reminder
 import com.fabian.mifz150.domain.ReminderCalculator
@@ -55,8 +57,16 @@ class HomeViewModel(
     shopping: ShoppingRepository,
     odometer: OdometerRepository,
     fuel: FuelRepository,
+    private val settings: SettingsRepository,
     private val clock: Clock,
 ) : ViewModel() {
+    /** Estilo y pintura de la moto 3D; se guardan para la próxima vez. */
+    val look: StateFlow<MotoLook> = settings.motoLook.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MotoLook())
+
+    fun setLook(look: MotoLook) {
+        viewModelScope.launch { settings.setMotoLook(look) }
+    }
+
     private val selected = MutableStateFlow<MotoPart?>(null)
     private val extras = combine(odometer.estimate, fuel.stats) { o, f -> o to f }
 

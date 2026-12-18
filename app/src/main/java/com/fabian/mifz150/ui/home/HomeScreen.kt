@@ -58,6 +58,7 @@ import com.fabian.mifz150.data.local.MotorcycleEntity
 import com.fabian.mifz150.domain.DueState
 import com.fabian.mifz150.domain.OdometerEstimate
 import com.fabian.mifz150.domain.MaintenanceType
+import com.fabian.mifz150.domain.MotoLook
 import com.fabian.mifz150.domain.MotoPart
 import com.fabian.mifz150.ui.appViewModel
 import com.fabian.mifz150.ui.components.NumberField
@@ -86,8 +87,9 @@ fun HomeScreen(
     onAddFuel: () -> Unit,
     onOpenExpenses: () -> Unit,
 ) {
-    val vm = appViewModel { c, _ -> HomeViewModel(c.garage, c.maintenance, c.shopping, c.odometer, c.fuel, c.clock) }
+    val vm = appViewModel { c, _ -> HomeViewModel(c.garage, c.maintenance, c.shopping, c.odometer, c.fuel, c.settings, c.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val look by vm.look.collectAsStateWithLifecycle()
     var editingKm by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = state.selectedPart != null) { vm.select(null) }
 
@@ -107,6 +109,9 @@ fun HomeScreen(
                 selected = state.selectedPart,
                 partStates = state.partStates,
                 onSelect = vm::select,
+                look = look,
+                motoColorName = state.moto?.color,
+                onLookChange = vm::setLook,
             )
         }
         item { PartChips(state.selectedPart, state.partStates, vm::select) }
@@ -205,11 +210,18 @@ private fun OdometerCard(moto: MotorcycleEntity?, estimate: OdometerEstimate?, o
 }
 
 @Composable
-private fun MotoStage(selected: MotoPart?, partStates: Map<MotoPart, DueState>, onSelect: (MotoPart?) -> Unit) {
+private fun MotoStage(
+    selected: MotoPart?,
+    partStates: Map<MotoPart, DueState>,
+    onSelect: (MotoPart?) -> Unit,
+    look: MotoLook,
+    motoColorName: String?,
+    onLookChange: (MotoLook) -> Unit,
+) {
     Box(
         Modifier
             .fillMaxWidth()
-            .aspectRatio(1.55f)
+            .aspectRatio(1.3f)
             .clipToBounds()
             .background(Brush.radialGradient(listOf(MiFzTheme.moto.glow.copy(alpha = 0.25f), MaterialTheme.colorScheme.background))),
     ) {
@@ -219,17 +231,20 @@ private fun MotoStage(selected: MotoPart?, partStates: Map<MotoPart, DueState>, 
             onSelect = onSelect,
             modifier = Modifier.matchParentSize(),
             showControls = true,
+            look = look,
+            motoColorName = motoColorName,
+            onLookChange = onLookChange,
         )
         AnimatedVisibility(
             visible = selected == null,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.TouchApp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    " Toca una parte o arrastra para girarla",
+                    " Toca una parte · arrastra para girarla",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
