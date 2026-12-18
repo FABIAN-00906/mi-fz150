@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_blue">#FF1F4BFF</color>
+    <color name="night">#FF070A14</color>
+    <color name="day">#FFF6F8FF</color>
+    <color name="window_background">@color/day</color>
+</resources>

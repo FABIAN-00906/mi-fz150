@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copia de seguridad en Google: la base de datos y los ajustes viajan al celular nuevo. -->
+<full-backup-content>
+    <include domain="database" path="mi_fz.db" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
+</full-backup-content>
