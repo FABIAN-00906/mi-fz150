@@ -13,6 +13,7 @@ import com.fabian.mifz150.data.local.PlanKind
 import com.fabian.mifz150.data.local.RiderEntity
 import com.fabian.mifz150.data.repository.GarageRepository
 import com.fabian.mifz150.data.repository.MaintenanceRepository
+import com.fabian.mifz150.data.repository.OdometerRepository
 import com.fabian.mifz150.data.repository.ShoppingRepository
 import com.fabian.mifz150.domain.DueState
 import com.fabian.mifz150.domain.MaintenanceType
@@ -44,8 +45,9 @@ class RepositoriesTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, MiFzDatabase::class.java).allowMainThreadQueries().build()
-        garage = GarageRepository(db, clock)
-        maintenance = MaintenanceRepository(db, clock)
+        val odometer = OdometerRepository(db, clock)
+        garage = GarageRepository(db, odometer, clock)
+        maintenance = MaintenanceRepository(db, odometer, clock)
         shopping = ShoppingRepository(db, clock)
     }
 

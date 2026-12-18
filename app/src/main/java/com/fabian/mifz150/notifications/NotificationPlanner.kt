@@ -3,12 +3,23 @@ package com.fabian.mifz150.notifications
 import com.fabian.mifz150.domain.DueState
 import com.fabian.mifz150.domain.ExpiryCalculator
 import com.fabian.mifz150.domain.ExpiryState
+import com.fabian.mifz150.domain.MaintenanceType
 import com.fabian.mifz150.domain.Reminder
 import com.fabian.mifz150.util.Format
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-data class PlannedNotification(val id: Int, val title: String, val text: String)
+/**
+ * [doneType]: si el aviso es de un solo mantenimiento, se ofrece el botón "Ya lo hice".
+ * [asksOdometer]: el aviso permite escribir el kilometraje desde la notificación.
+ */
+data class PlannedNotification(
+    val id: Int,
+    val title: String,
+    val text: String,
+    val doneType: MaintenanceType? = null,
+    val asksOdometer: Boolean = false,
+)
 
 /** Algo que vence: SOAT, tecnomecánica, licencia de conducción, etc. */
 data class ExpiringItem(val key: String, val label: String, val expiresOn: LocalDate)
@@ -72,7 +83,13 @@ object NotificationPlanner {
             if (overdue.isNotEmpty()) add("Ya toca: " + overdue.joinToString(", ") { it.type.label.lowercase() })
             if (soon.isNotEmpty()) add("Pronto: " + soon.joinToString(", ") { it.type.label.lowercase() })
         }
-        return PlannedNotification(ID_MAINTENANCE, title, parts.joinToString(". "))
+        val attention = overdue + soon
+        return PlannedNotification(
+            ID_MAINTENANCE,
+            title,
+            parts.joinToString(". "),
+            doneType = attention.singleOrNull()?.type,
+        )
     }
 
     private fun expiry(item: ExpiringItem, today: LocalDate): PlannedNotification? {
@@ -101,6 +118,7 @@ object NotificationPlanner {
             ID_ODOMETER,
             "¿Cuánto marca el tablero?",
             "Hace $days días no actualizas el kilometraje. Así te aviso a tiempo del aceite y la cadena.",
+            asksOdometer = true,
         )
     }
 }

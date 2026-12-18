@@ -17,6 +17,9 @@ object Format {
 
     fun cop(value: Long): String = "$" + thousands(value)
 
+    /** Un decimal, con coma: 1,8 o 95,3. */
+    fun decimal(value: Double): String = String.format(colombia, "%.1f", value)
+
     fun km(value: Int): String = thousands(value.toLong()) + " km"
 
     fun date(value: LocalDate): String = value.format(shortDate).replace(".", "")

@@ -66,4 +66,21 @@ class NotificationPlannerTest {
         assertThat(plan(odometerUpdatedOn = today.minusDays(8))).isEmpty()
         assertThat(plan(odometerUpdatedOn = today.minusDays(14))).hasSize(1)
     }
+
+    @Test
+    fun `un solo pendiente ofrece el boton de ya lo hice`() {
+        assertThat(plan(listOf(overdueOil, okChain)).single().doneType).isEqualTo(MaintenanceType.OIL_CHANGE)
+        val soonChain = ReminderCalculator.evaluate(
+            MaintenanceType.CHAIN_TENSION, ServiceInterval(500, 15), LastService(today.minusDays(14), 11_700), 11_700, today,
+        )
+        assertThat(plan(listOf(overdueOil, soonChain)).single().doneType).isNull()
+    }
+
+    @Test
+    fun `el recordatorio de kilometraje deja escribirlo desde la notificacion`() {
+        val nudge = plan(odometerUpdatedOn = today.minusDays(NotificationPlanner.ODOMETER_NUDGE_DAYS)).single()
+        assertThat(nudge.id).isEqualTo(NotificationPlanner.ID_ODOMETER)
+        assertThat(nudge.asksOdometer).isTrue()
+        assertThat(nudge.doneType).isNull()
+    }
 }

@@ -19,11 +19,12 @@ import com.fabian.mifz150.ui.components.DropdownField
 import com.fabian.mifz150.ui.components.FormScaffold
 import com.fabian.mifz150.ui.components.MoneyField
 import com.fabian.mifz150.ui.components.NumberField
+import com.fabian.mifz150.ui.photos.PhotoAttachments
 import com.fabian.mifz150.util.Format
 
 @Composable
 fun MaintenanceFormScreen(onDone: () -> Unit) {
-    val vm = appViewModel { c, h -> MaintenanceFormViewModel(h, c.maintenance, c.garage, c.clock) }
+    val vm = appViewModel { c, h -> MaintenanceFormViewModel(h, c.maintenance, c.garage, c.attachments, c.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
     val form = state.form
@@ -58,5 +59,6 @@ fun MaintenanceFormScreen(onDone: () -> Unit) {
             form.notes, { vm.update(form.copy(notes = it)) }, "Notas: qué le hicieron, qué aceite, etc.",
             icon = Icons.AutoMirrored.Rounded.Notes, singleLine = false,
         )
+        PhotoAttachments(vm.photos, "Fotos (factura, antes y después…)")
     }
 }

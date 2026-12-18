@@ -133,6 +133,8 @@ fun GarageScreen(
             }
         }
 
+        item { BackupSection() }
+
         item {
             SectionCard("Ajustes", icon = Icons.Rounded.DarkMode) {
                 Text("Tema", style = MaterialTheme.typography.titleSmall)

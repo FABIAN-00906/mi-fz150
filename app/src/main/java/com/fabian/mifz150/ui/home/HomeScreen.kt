@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddShoppingCart
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fabian.mifz150.data.local.MotorcycleEntity
 import com.fabian.mifz150.domain.DueState
+import com.fabian.mifz150.domain.OdometerEstimate
 import com.fabian.mifz150.domain.MaintenanceType
 import com.fabian.mifz150.domain.MotoPart
 import com.fabian.mifz150.ui.appViewModel
@@ -79,8 +82,11 @@ fun HomeScreen(
     onAddPurchase: (MotoPart?) -> Unit,
     onOpenPurchase: (Long) -> Unit,
     onOpenDocument: (Long) -> Unit,
+    onOpenFuel: () -> Unit,
+    onAddFuel: () -> Unit,
+    onOpenExpenses: () -> Unit,
 ) {
-    val vm = appViewModel { c, _ -> HomeViewModel(c.garage, c.maintenance, c.shopping, c.clock) }
+    val vm = appViewModel { c, _ -> HomeViewModel(c.garage, c.maintenance, c.shopping, c.odometer, c.fuel, c.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     var editingKm by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = state.selectedPart != null) { vm.select(null) }
@@ -94,7 +100,7 @@ fun HomeScreen(
     ) {
         item { Header(state) }
         item {
-            OdometerCard(state.moto, onEdit = { editingKm = true }, modifier = Modifier.padding(horizontal = 16.dp))
+            OdometerCard(state.moto, state.odometer, onEdit = { editingKm = true }, modifier = Modifier.padding(horizontal = 16.dp))
         }
         item {
             MotoStage(
@@ -114,9 +120,12 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) { part ->
                 if (part == null) {
-                    Summary(state, onAddMaintenance, onOpenDocument)
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        QuickCards(state, onOpenFuel, onAddFuel, onOpenExpenses)
+                        Summary(state, onAddMaintenance, onOpenDocument)
+                    }
                 } else {
-                    PartPanel(state, part, onAddMaintenance, onOpenMaintenance, onAddPurchase, onOpenPurchase)
+                    PartPanel(state, part, onAddMaintenance, onOpenMaintenance, onAddPurchase, onOpenPurchase, onOpenFuel)
                 }
             }
         }
@@ -154,7 +163,7 @@ private fun Header(state: HomeState) {
 }
 
 @Composable
-private fun OdometerCard(moto: MotorcycleEntity?, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+private fun OdometerCard(moto: MotorcycleEntity?, estimate: OdometerEstimate?, onEdit: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MiFzTheme.moto
     Card(
         onClick = onEdit,
@@ -181,6 +190,14 @@ private fun OdometerCard(moto: MotorcycleEntity?, onEdit: () -> Unit, modifier: 
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (estimate != null && estimate.isEstimated) {
+                    Text(
+                        "Hoy debe ir en ≈ ${Format.km(estimate.estimatedKm)}" +
+                            (estimate.kmPerDay?.let { " (ruedas ~${Format.decimal(it)} km/día)" } ?: ""),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
             }
             Icon(Icons.Rounded.Edit, "Actualizar kilometraje", tint = MaterialTheme.colorScheme.primary)
         }
@@ -313,10 +330,17 @@ private fun PartPanel(
     onOpenMaintenance: (Long) -> Unit,
     onAddPurchase: (MotoPart?) -> Unit,
     onOpenPurchase: (Long) -> Unit,
+    onOpenFuel: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SectionCard(part.label, icon = part.icon) {
             Text(part.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (part == MotoPart.TANK) {
+                FilledTonalButton(onClick = onOpenFuel) {
+                    Icon(Icons.Rounded.LocalGasStation, null)
+                    Text(" Tanqueadas y consumo")
+                }
+            }
             state.remindersFor(part).forEachIndexed { i, reminder ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ReminderRow(reminder, onAdd = { onAddMaintenance(reminder.type) })
@@ -377,6 +401,54 @@ private fun PartPanel(
                     Text(Format.cop(purchase.priceCop), style = MaterialTheme.typography.titleSmall)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QuickCards(state: HomeState, onOpenFuel: () -> Unit, onAddFuel: () -> Unit, onOpenExpenses: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        QuickCard(
+            title = "Gasolina",
+            value = state.fuel?.averageKmPerGallon?.let { "${Format.decimal(it)} km/gal" } ?: "Registrar",
+            icon = Icons.Rounded.LocalGasStation,
+            color = MaterialTheme.colorScheme.secondary,
+            onClick = if (state.fuel == null) onAddFuel else onOpenFuel,
+            modifier = Modifier.weight(1f),
+        )
+        QuickCard(
+            title = "Gastos",
+            value = "Ver gráficas",
+            icon = Icons.Rounded.BarChart,
+            color = MaterialTheme.colorScheme.tertiary,
+            onClick = onOpenExpenses,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun QuickCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().background(color.copy(alpha = 0.12f)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, null, tint = color)
+            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

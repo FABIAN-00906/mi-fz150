@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.fabian.mifz150.MiFzApp
 import com.fabian.mifz150.domain.DocumentType
+import com.fabian.mifz150.widget.MiFzWidget
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
@@ -14,6 +15,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val container = (applicationContext as MiFzApp).container
+        runCatching { MiFzWidget.refresh(applicationContext) }
         if (!container.settings.settings.first().notificationsEnabled) return Result.success()
 
         val moto = container.database.profileDao().getMotorcycle() ?: return Result.success()

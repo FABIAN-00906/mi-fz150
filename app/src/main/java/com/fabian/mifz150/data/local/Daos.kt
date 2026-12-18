@@ -2,6 +2,7 @@ package com.fabian.mifz150.data.local
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import com.fabian.mifz150.domain.MaintenanceType
@@ -91,4 +92,79 @@ interface DocumentDao {
 
     @Upsert suspend fun upsert(document: DocumentEntity): Long
     @Delete suspend fun delete(document: DocumentEntity)
+}
+
+@Dao
+interface FuelDao {
+    @Query("SELECT * FROM fuel ORDER BY odometerKm DESC, date DESC, id DESC")
+    fun observeAll(): Flow<List<FuelEntity>>
+
+    @Query("SELECT * FROM fuel WHERE id = :id")
+    suspend fun get(id: Long): FuelEntity?
+
+    @Upsert suspend fun upsert(fuel: FuelEntity): Long
+    @Delete suspend fun delete(fuel: FuelEntity)
+}
+
+@Dao
+interface OdometerDao {
+    @Query("SELECT * FROM odometer_reading ORDER BY date ASC, km ASC")
+    fun observeAll(): Flow<List<OdometerReadingEntity>>
+
+    @Query("SELECT * FROM odometer_reading ORDER BY date ASC, km ASC")
+    suspend fun getAll(): List<OdometerReadingEntity>
+
+    @Insert suspend fun insert(reading: OdometerReadingEntity): Long
+}
+
+@Dao
+interface AttachmentDao {
+    @Query("SELECT * FROM attachment WHERE ownerType = :type AND ownerId = :ownerId ORDER BY id")
+    fun observe(type: AttachmentOwner, ownerId: Long): Flow<List<AttachmentEntity>>
+
+    @Query("SELECT * FROM attachment WHERE ownerType = :type AND ownerId = :ownerId")
+    suspend fun getFor(type: AttachmentOwner, ownerId: Long): List<AttachmentEntity>
+
+    @Query("SELECT * FROM attachment")
+    suspend fun getAll(): List<AttachmentEntity>
+
+    @Insert suspend fun insert(attachment: AttachmentEntity): Long
+    @Delete suspend fun delete(attachment: AttachmentEntity)
+}
+
+/** Lecturas y borrados de toda la base, para la copia de seguridad. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM rider") suspend fun riders(): List<RiderEntity>
+    @Query("SELECT * FROM motorcycle") suspend fun motorcycles(): List<MotorcycleEntity>
+    @Query("SELECT * FROM maintenance") suspend fun maintenance(): List<MaintenanceEntity>
+    @Query("SELECT * FROM purchase") suspend fun purchases(): List<PurchaseEntity>
+    @Query("SELECT * FROM plan_item") suspend fun planItems(): List<PlanItemEntity>
+    @Query("SELECT * FROM document") suspend fun documents(): List<DocumentEntity>
+    @Query("SELECT * FROM interval_override") suspend fun overrides(): List<IntervalOverrideEntity>
+    @Query("SELECT * FROM fuel") suspend fun fuel(): List<FuelEntity>
+    @Query("SELECT * FROM odometer_reading") suspend fun odometer(): List<OdometerReadingEntity>
+    @Query("SELECT * FROM attachment") suspend fun attachments(): List<AttachmentEntity>
+
+    @Query("DELETE FROM rider") suspend fun clearRiders()
+    @Query("DELETE FROM motorcycle") suspend fun clearMotorcycles()
+    @Query("DELETE FROM maintenance") suspend fun clearMaintenance()
+    @Query("DELETE FROM purchase") suspend fun clearPurchases()
+    @Query("DELETE FROM plan_item") suspend fun clearPlanItems()
+    @Query("DELETE FROM document") suspend fun clearDocuments()
+    @Query("DELETE FROM interval_override") suspend fun clearOverrides()
+    @Query("DELETE FROM fuel") suspend fun clearFuel()
+    @Query("DELETE FROM odometer_reading") suspend fun clearOdometer()
+    @Query("DELETE FROM attachment") suspend fun clearAttachments()
+
+    @Insert suspend fun insertRiders(items: List<RiderEntity>)
+    @Insert suspend fun insertMotorcycles(items: List<MotorcycleEntity>)
+    @Insert suspend fun insertMaintenance(items: List<MaintenanceEntity>)
+    @Insert suspend fun insertPurchases(items: List<PurchaseEntity>)
+    @Insert suspend fun insertPlanItems(items: List<PlanItemEntity>)
+    @Insert suspend fun insertDocuments(items: List<DocumentEntity>)
+    @Insert suspend fun insertOverrides(items: List<IntervalOverrideEntity>)
+    @Insert suspend fun insertFuel(items: List<FuelEntity>)
+    @Insert suspend fun insertOdometer(items: List<OdometerReadingEntity>)
+    @Insert suspend fun insertAttachments(items: List<AttachmentEntity>)
 }

@@ -15,6 +15,7 @@ import java.time.LocalDate
 /** Dueño, moto y papeles. */
 class GarageRepository(
     private val db: MiFzDatabase,
+    private val odometer: OdometerRepository,
     private val clock: Clock,
 ) {
     private val profileDao = db.profileDao()
@@ -35,12 +36,24 @@ class GarageRepository(
         profileDao.upsertMotorcycle(
             moto.copy(id = MotorcycleEntity.SINGLE_ID, odometerUpdatedOn = LocalDate.now(clock)),
         )
+        odometer.record(moto.odometerKm)
     }
 
     suspend fun saveRider(rider: RiderEntity) = profileDao.upsertRider(rider.copy(id = RiderEntity.SINGLE_ID))
 
-    suspend fun saveMotorcycle(moto: MotorcycleEntity) =
-        profileDao.upsertMotorcycle(moto.copy(id = MotorcycleEntity.SINGLE_ID))
+    /** Guarda los datos de la moto. Si cambió el kilometraje, queda anotado como lectura de hoy. */
+    suspend fun saveMotorcycle(moto: MotorcycleEntity) = db.withTransaction {
+        val previous = profileDao.getMotorcycle()
+        val kmChanged = previous == null || previous.odometerKm != moto.odometerKm
+        val today = LocalDate.now(clock)
+        profileDao.upsertMotorcycle(
+            moto.copy(
+                id = MotorcycleEntity.SINGLE_ID,
+                odometerUpdatedOn = if (kmChanged) today else moto.odometerUpdatedOn,
+            ),
+        )
+        if (kmChanged) odometer.record(moto.odometerKm, today)
+    }
 
     /** Actualiza el kilometraje. Nunca lo baja salvo que [allowDecrease] sea true (corrección manual). */
     suspend fun updateOdometer(km: Int, allowDecrease: Boolean = false) = db.withTransaction {
@@ -49,6 +62,7 @@ class GarageRepository(
             profileDao.upsertMotorcycle(
                 moto.copy(odometerKm = km.coerceAtLeast(0), odometerUpdatedOn = LocalDate.now(clock)),
             )
+            odometer.record(km.coerceAtLeast(0))
         }
     }
 

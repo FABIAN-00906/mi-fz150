@@ -48,6 +48,7 @@ import com.fabian.mifz150.ui.components.DropdownField
 import com.fabian.mifz150.ui.components.FormScaffold
 import com.fabian.mifz150.ui.components.MoneyField
 import com.fabian.mifz150.ui.components.NumberField
+import com.fabian.mifz150.ui.photos.PhotoAttachments
 import com.fabian.mifz150.util.Format
 
 @Composable
@@ -63,7 +64,7 @@ fun RiderFormScreen(onDone: () -> Unit) {
 
 @Composable
 fun MotoFormScreen(onDone: () -> Unit) {
-    val vm = appViewModel { c, _ -> MotoFormViewModel(c.garage, c.clock) }
+    val vm = appViewModel { c, _ -> MotoFormViewModel(c.garage, c.attachments) }
     val form by vm.form.collectAsStateWithLifecycle()
     val done by vm.done.collectAsStateWithLifecycle()
     LaunchedEffect(done) { if (done) onDone() }
@@ -71,12 +72,13 @@ fun MotoFormScreen(onDone: () -> Unit) {
         MotoBasicFields(form, vm::update)
         FieldGroupTitle("Licencia de tránsito (tarjeta de propiedad)")
         TransitLicenseFields(form, vm::update)
+        PhotoAttachments(vm.photos, "Fotos de la tarjeta (por ambos lados)")
     }
 }
 
 @Composable
 fun DocumentFormScreen(onDone: () -> Unit) {
-    val vm = appViewModel { c, h -> DocumentFormViewModel(h, c.garage) }
+    val vm = appViewModel { c, h -> DocumentFormViewModel(h, c.garage, c.attachments) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
     val form = state.form
@@ -105,6 +107,7 @@ fun DocumentFormScreen(onDone: () -> Unit) {
         )
         MoneyField(form.cost, { vm.update(form.copy(cost = it)) }, "¿Cuánto costó?", icon = Icons.Rounded.Payments)
         AppTextField(form.notes, { vm.update(form.copy(notes = it)) }, "Notas", icon = Icons.AutoMirrored.Rounded.Notes, singleLine = false)
+        PhotoAttachments(vm.photos, "Fotos del documento (por ambos lados)")
     }
 }
 

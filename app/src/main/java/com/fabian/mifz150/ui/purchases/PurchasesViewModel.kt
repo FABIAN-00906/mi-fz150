@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.fabian.mifz150.data.local.AttachmentOwner
 import com.fabian.mifz150.data.local.PurchaseEntity
+import com.fabian.mifz150.data.repository.AttachmentRepository
+import com.fabian.mifz150.ui.photos.FormPhotos
 import com.fabian.mifz150.data.repository.ShoppingRepository
 import com.fabian.mifz150.domain.MotoPart
 import com.fabian.mifz150.ui.navigation.PurchaseFormRoute
@@ -70,8 +73,11 @@ data class PurchaseFormState(val form: PurchaseForm = PurchaseForm(), val isEdit
 class PurchaseFormViewModel(
     handle: SavedStateHandle,
     private val shopping: ShoppingRepository,
+    attachments: AttachmentRepository,
     clock: Clock,
 ) : ViewModel() {
+    val photos = FormPhotos(attachments, AttachmentOwner.PURCHASE, viewModelScope)
+
     private val route = handle.toRoute<PurchaseFormRoute>()
     private val _state = MutableStateFlow(PurchaseFormState())
     val state: StateFlow<PurchaseFormState> = _state.asStateFlow()
@@ -85,6 +91,7 @@ class PurchaseFormViewModel(
                 part = route.part?.let { name -> MotoPart.entries.firstOrNull { it.name == name } },
                 date = LocalDate.now(clock),
             )
+            photos.load(route.id)
             _state.update { it.copy(form = form, isEditing = existing != null) }
         }
     }
@@ -95,7 +102,8 @@ class PurchaseFormViewModel(
         val form = _state.value.form
         if (!form.isValid) return
         viewModelScope.launch {
-            shopping.savePurchase(form.toEntity())
+            val saved = shopping.savePurchase(form.toEntity())
+            photos.commit(if (form.id == 0L) saved else form.id)
             _state.update { it.copy(done = true) }
         }
     }
@@ -105,6 +113,7 @@ class PurchaseFormViewModel(
         if (form.id == 0L) return
         viewModelScope.launch {
             shopping.deletePurchase(form.toEntity())
+            photos.deleteAll(form.id)
             _state.update { it.copy(done = true) }
         }
     }

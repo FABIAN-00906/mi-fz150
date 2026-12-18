@@ -20,3 +20,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object RiderFormRoute
 @Serializable data object MotoFormRoute
 @Serializable data object IntervalsRoute
+
+@Serializable data object FuelRoute
+@Serializable data class FuelFormRoute(val id: Long = 0)
+@Serializable data object ExpensesRoute
