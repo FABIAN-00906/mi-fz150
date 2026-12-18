@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.fabian.mifz150.data.local.AttachmentOwner
 import com.fabian.mifz150.data.local.DocumentEntity
+import com.fabian.mifz150.data.repository.AttachmentRepository
+import com.fabian.mifz150.ui.photos.FormPhotos
 import com.fabian.mifz150.data.local.MotorcycleEntity
 import com.fabian.mifz150.data.local.RiderEntity
 import com.fabian.mifz150.data.repository.AppSettings
@@ -100,7 +103,9 @@ class RiderFormViewModel(private val garage: GarageRepository) : ViewModel() {
     }
 }
 
-class MotoFormViewModel(private val garage: GarageRepository, private val clock: Clock) : ViewModel() {
+class MotoFormViewModel(private val garage: GarageRepository, attachments: AttachmentRepository) : ViewModel() {
+    val photos = FormPhotos(attachments, AttachmentOwner.MOTO, viewModelScope)
+
     private var original = MotorcycleEntity()
     private val _form = MutableStateFlow(MotoForm())
     val form: StateFlow<MotoForm> = _form.asStateFlow()
@@ -113,6 +118,7 @@ class MotoFormViewModel(private val garage: GarageRepository, private val clock:
                 original = it
                 _form.value = MotoForm.from(it)
             }
+            photos.load(MotorcycleEntity.SINGLE_ID.toLong())
         }
     }
 
@@ -124,9 +130,8 @@ class MotoFormViewModel(private val garage: GarageRepository, private val clock:
         val form = _form.value
         if (!form.isValid) return
         viewModelScope.launch {
-            val updated = form.toEntity(original)
-            val kmChanged = updated.odometerKm != original.odometerKm
-            garage.saveMotorcycle(if (kmChanged) updated.copy(odometerUpdatedOn = LocalDate.now(clock)) else updated)
+            garage.saveMotorcycle(form.toEntity(original))
+            photos.commit(MotorcycleEntity.SINGLE_ID.toLong())
             _done.value = true
         }
     }
@@ -158,7 +163,13 @@ data class DocumentForm(
 
 data class DocumentFormState(val form: DocumentForm = DocumentForm(), val isEditing: Boolean = false, val done: Boolean = false)
 
-class DocumentFormViewModel(handle: SavedStateHandle, private val garage: GarageRepository) : ViewModel() {
+class DocumentFormViewModel(
+    handle: SavedStateHandle,
+    private val garage: GarageRepository,
+    attachments: AttachmentRepository,
+) : ViewModel() {
+    val photos = FormPhotos(attachments, AttachmentOwner.DOCUMENT, viewModelScope)
+
     private val route = handle.toRoute<DocumentFormRoute>()
     private val _state = MutableStateFlow(DocumentFormState())
     val state: StateFlow<DocumentFormState> = _state.asStateFlow()
@@ -172,6 +183,7 @@ class DocumentFormViewModel(handle: SavedStateHandle, private val garage: Garage
                     it.costCop?.toString().orEmpty(), it.notes.orEmpty(),
                 )
             } ?: DocumentForm(type = route.type?.let { n -> DocumentType.entries.firstOrNull { it.name == n } } ?: DocumentType.SOAT)
+            photos.load(route.id)
             _state.update { it.copy(form = form, isEditing = existing != null) }
         }
     }
@@ -189,7 +201,8 @@ class DocumentFormViewModel(handle: SavedStateHandle, private val garage: Garage
         val form = _state.value.form
         if (!form.isValid) return
         viewModelScope.launch {
-            garage.saveDocument(form.toEntity())
+            val saved = garage.saveDocument(form.toEntity())
+            photos.commit(if (form.id == 0L) saved else form.id)
             _state.update { it.copy(done = true) }
         }
     }
@@ -199,6 +212,7 @@ class DocumentFormViewModel(handle: SavedStateHandle, private val garage: Garage
         if (form.id == 0L) return
         viewModelScope.launch {
             garage.deleteDocument(form.toEntity())
+            photos.deleteAll(form.id)
             _state.update { it.copy(done = true) }
         }
     }

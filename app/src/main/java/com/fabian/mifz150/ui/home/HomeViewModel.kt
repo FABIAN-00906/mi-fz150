@@ -7,7 +7,11 @@ import com.fabian.mifz150.data.local.MaintenanceEntity
 import com.fabian.mifz150.data.local.MotorcycleEntity
 import com.fabian.mifz150.data.local.PurchaseEntity
 import com.fabian.mifz150.data.local.RiderEntity
+import com.fabian.mifz150.data.repository.FuelRepository
 import com.fabian.mifz150.data.repository.GarageRepository
+import com.fabian.mifz150.data.repository.OdometerRepository
+import com.fabian.mifz150.domain.FuelStats
+import com.fabian.mifz150.domain.OdometerEstimate
 import com.fabian.mifz150.data.repository.MaintenanceRepository
 import com.fabian.mifz150.data.repository.ShoppingRepository
 import com.fabian.mifz150.domain.DueState
@@ -37,6 +41,8 @@ data class HomeState(
     val recentByPart: Map<MotoPart, List<MaintenanceEntity>> = emptyMap(),
     val purchasesByPart: Map<MotoPart, List<PurchaseEntity>> = emptyMap(),
     val documentAlerts: List<DocumentAlert> = emptyList(),
+    val odometer: OdometerEstimate? = null,
+    val fuel: FuelStats? = null,
 ) {
     val urgent: List<Reminder> get() = ReminderCalculator.mostUrgentFirst(reminders).filter { it.needsAttention }
 
@@ -47,13 +53,16 @@ class HomeViewModel(
     private val garage: GarageRepository,
     maintenance: MaintenanceRepository,
     shopping: ShoppingRepository,
+    odometer: OdometerRepository,
+    fuel: FuelRepository,
     private val clock: Clock,
 ) : ViewModel() {
     private val selected = MutableStateFlow<MotoPart?>(null)
+    private val extras = combine(odometer.estimate, fuel.stats) { o, f -> o to f }
 
     private val profile = combine(garage.rider, garage.motorcycle, garage.documents) { r, m, d -> Triple(r, m, d) }
 
-    val state: StateFlow<HomeState> = combine(
+    private val base = combine(
         profile,
         maintenance.reminders,
         maintenance.records,
@@ -78,6 +87,10 @@ class HomeViewModel(
                 }
             },
         )
+    }
+
+    val state: StateFlow<HomeState> = combine(base, extras) { home, (estimate, fuelStats) ->
+        home.copy(odometer = estimate, fuel = fuelStats.takeIf { it.totalGallons > 0 })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     fun select(part: MotoPart?) {

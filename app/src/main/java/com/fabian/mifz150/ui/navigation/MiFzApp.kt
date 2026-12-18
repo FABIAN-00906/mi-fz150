@@ -28,6 +28,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.fabian.mifz150.ui.expenses.ExpensesScreen
+import com.fabian.mifz150.ui.fuel.FuelFormScreen
+import com.fabian.mifz150.ui.fuel.FuelScreen
 import com.fabian.mifz150.ui.garage.DocumentFormScreen
 import com.fabian.mifz150.ui.garage.GarageScreen
 import com.fabian.mifz150.ui.garage.IntervalsScreen
@@ -109,13 +112,21 @@ private fun androidx.navigation.NavGraphBuilder.graph(nav: NavHostController, pa
             onAddPurchase = { nav.navigate(PurchaseFormRoute(part = it?.name)) },
             onOpenPurchase = { nav.navigate(PurchaseFormRoute(id = it)) },
             onOpenDocument = { nav.navigate(DocumentFormRoute(id = it)) },
+            onOpenFuel = { nav.navigate(FuelRoute) },
+            onAddFuel = { nav.navigate(FuelFormRoute()) },
+            onOpenExpenses = { nav.navigate(ExpensesRoute) },
         )
     }
     composable<HistoryRoute> {
         HistoryScreen(padding, onAdd = { nav.navigate(MaintenanceFormRoute()) }, onOpen = { nav.navigate(MaintenanceFormRoute(id = it)) })
     }
     composable<PurchasesRoute> {
-        PurchasesScreen(padding, onAdd = { nav.navigate(PurchaseFormRoute()) }, onOpen = { nav.navigate(PurchaseFormRoute(id = it)) })
+        PurchasesScreen(
+            padding,
+            onAdd = { nav.navigate(PurchaseFormRoute()) },
+            onOpen = { nav.navigate(PurchaseFormRoute(id = it)) },
+            onOpenExpenses = { nav.navigate(ExpensesRoute) },
+        )
     }
     composable<PlanRoute> {
         PlanScreen(padding, onAdd = { nav.navigate(PlanFormRoute(kind = it.name)) }, onOpen = { nav.navigate(PlanFormRoute(id = it)) })
@@ -137,4 +148,9 @@ private fun androidx.navigation.NavGraphBuilder.graph(nav: NavHostController, pa
     composable<RiderFormRoute> { RiderFormScreen(onDone = back) }
     composable<MotoFormRoute> { MotoFormScreen(onDone = back) }
     composable<IntervalsRoute> { IntervalsScreen(onBack = back) }
+    composable<FuelRoute> {
+        FuelScreen(onBack = back, onAdd = { nav.navigate(FuelFormRoute()) }, onOpen = { nav.navigate(FuelFormRoute(id = it)) })
+    }
+    composable<FuelFormRoute> { FuelFormScreen(onDone = back) }
+    composable<ExpensesRoute> { ExpensesScreen(onBack = back) }
 }

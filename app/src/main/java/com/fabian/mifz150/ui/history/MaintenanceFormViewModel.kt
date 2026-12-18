@@ -4,7 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.fabian.mifz150.data.local.AttachmentOwner
 import com.fabian.mifz150.data.local.MaintenanceEntity
+import com.fabian.mifz150.data.repository.AttachmentRepository
+import com.fabian.mifz150.ui.photos.FormPhotos
 import com.fabian.mifz150.data.repository.GarageRepository
 import com.fabian.mifz150.data.repository.MaintenanceRepository
 import com.fabian.mifz150.domain.MaintenanceType
@@ -51,8 +54,11 @@ class MaintenanceFormViewModel(
     handle: SavedStateHandle,
     private val repository: MaintenanceRepository,
     garage: GarageRepository,
+    attachments: AttachmentRepository,
     clock: Clock,
 ) : ViewModel() {
+    val photos = FormPhotos(attachments, AttachmentOwner.MAINTENANCE, viewModelScope)
+
     private val route = handle.toRoute<MaintenanceFormRoute>()
     private val _state = MutableStateFlow(MaintenanceFormState())
     val state: StateFlow<MaintenanceFormState> = _state.asStateFlow()
@@ -76,6 +82,7 @@ class MaintenanceFormViewModel(
                 date = LocalDate.now(clock),
                 odometerKm = currentKm.takeIf { it > 0 }?.toString().orEmpty(),
             )
+            photos.load(route.id)
             _state.update { it.copy(form = form, isEditing = existing != null, currentKm = currentKm) }
         }
     }
@@ -86,7 +93,8 @@ class MaintenanceFormViewModel(
         val form = _state.value.form
         if (!form.isValid) return
         viewModelScope.launch {
-            repository.save(form.toEntity())
+            val id = repository.save(form.toEntity())
+            photos.commit(id)
             _state.update { it.copy(done = true) }
         }
     }
@@ -96,6 +104,7 @@ class MaintenanceFormViewModel(
         if (form.id == 0L) return
         viewModelScope.launch {
             repository.delete(form.toEntity())
+            photos.deleteAll(form.id)
             _state.update { it.copy(done = true) }
         }
     }

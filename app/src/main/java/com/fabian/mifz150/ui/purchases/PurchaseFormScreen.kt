@@ -19,10 +19,11 @@ import com.fabian.mifz150.ui.components.DateField
 import com.fabian.mifz150.ui.components.DropdownField
 import com.fabian.mifz150.ui.components.FormScaffold
 import com.fabian.mifz150.ui.components.MoneyField
+import com.fabian.mifz150.ui.photos.PhotoAttachments
 
 @Composable
 fun PurchaseFormScreen(onDone: () -> Unit) {
-    val vm = appViewModel { c, h -> PurchaseFormViewModel(h, c.shopping, c.clock) }
+    val vm = appViewModel { c, h -> PurchaseFormViewModel(h, c.shopping, c.attachments, c.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
     val form = state.form
@@ -53,5 +54,6 @@ fun PurchaseFormScreen(onDone: () -> Unit) {
             form.notes, { vm.update(form.copy(notes = it)) }, "Notas (referencia, medida, garantía…)",
             icon = Icons.AutoMirrored.Rounded.Notes, singleLine = false,
         )
+        PhotoAttachments(vm.photos, "Fotos (factura, producto…)")
     }
 }

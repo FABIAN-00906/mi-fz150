@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,7 +42,7 @@ import com.fabian.mifz150.ui.theme.NumberStyle
 import com.fabian.mifz150.util.Format
 
 @Composable
-fun PurchasesScreen(contentPadding: PaddingValues, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+fun PurchasesScreen(contentPadding: PaddingValues, onAdd: () -> Unit, onOpen: (Long) -> Unit, onOpenExpenses: () -> Unit) {
     val vm = appViewModel { c, _ -> PurchasesViewModel(c.shopping, c.clock) }
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -56,7 +58,7 @@ fun PurchasesScreen(contentPadding: PaddingValues, onAdd: () -> Unit, onOpen: (L
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
             }
-            item { TotalsCard(state) }
+            item { TotalsCard(state, onOpenExpenses) }
             if (state.loaded && state.purchases.isEmpty()) {
                 item {
                     EmptyState(
@@ -82,7 +84,7 @@ fun PurchasesScreen(contentPadding: PaddingValues, onAdd: () -> Unit, onOpen: (L
 }
 
 @Composable
-private fun TotalsCard(state: PurchasesState) {
+private fun TotalsCard(state: PurchasesState, onOpenExpenses: () -> Unit) {
     val colors = MiFzTheme.moto
     Card(
         shape = MaterialTheme.shapes.large,
@@ -111,6 +113,10 @@ private fun TotalsCard(state: PurchasesState) {
                     if (state.total == 0L) 0f else amount.toFloat() / state.total,
                     MaterialTheme.colorScheme.tertiary,
                 )
+            }
+            TextButton(onClick = onOpenExpenses, contentPadding = PaddingValues(0.dp)) {
+                Icon(Icons.Rounded.BarChart, null)
+                Text(" Ver todos los gastos en gráficas")
             }
         }
     }
