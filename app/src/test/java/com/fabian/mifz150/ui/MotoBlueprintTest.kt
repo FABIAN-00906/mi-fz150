@@ -36,10 +36,10 @@ class MotoBlueprintTest {
 
     @Test
     fun `al girar la moto los toques siguen cayendo en su parte`() {
-        listOf(-55f, MotoBlueprint.DEFAULT_YAW, 30f).forEach { yaw ->
+        MotoBlueprint.CameraView.entries.filter { it != MotoBlueprint.CameraView.FRONT && it != MotoBlueprint.CameraView.BACK }.forEach { view ->
             MotoBlueprint.hotspots.forEach { spot ->
-                val onScreen = MotoBlueprint.project(spot.center, spot.z, yaw)
-                assertThat(MotoBlueprint.hitTest(onScreen, yaw)).isEqualTo(spot.part)
+                val onScreen = MotoBlueprint.project(spot.center, spot.z, view.yaw, view.pitch)
+                assertThat(MotoBlueprint.hitTest(onScreen, view.yaw, view.pitch)).isEqualTo(spot.part)
             }
         }
     }
@@ -60,5 +60,16 @@ class MotoBlueprintTest {
             val drawn = MotoBlueprint.parts[spot.part] ?: MotoBlueprint.hiddenParts[spot.part]
             assertThat(drawn).isNotEmpty()
         }
+    }
+
+    @Test
+    fun `el lado que da a la camara cambia al darle la vuelta`() {
+        val left = -40f
+        assertThat(MotoBlueprint.depthOf(Offset(500f, 300f), left, 0f)).isLessThan(MotoBlueprint.depthOf(Offset(500f, 300f), -left, 0f))
+        assertThat(MotoBlueprint.depthOf(Offset(500f, 300f), left, 180f)).isGreaterThan(MotoBlueprint.depthOf(Offset(500f, 300f), -left, 180f))
+        // De frente, la farola queda más cerca que el stop.
+        val front = MotoBlueprint.CameraView.FRONT.yaw
+        assertThat(MotoBlueprint.depthOf(MotoBlueprint.headlightTip, 0f, front))
+            .isLessThan(MotoBlueprint.depthOf(MotoBlueprint.tailLight, 0f, front))
     }
 }

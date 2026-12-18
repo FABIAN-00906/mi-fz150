@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -113,6 +114,30 @@ class AppRenderTest {
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Apagar la moto").assertExists()
         capture("03b-moto-encendida")
+        // Vistas: de frente, lado derecho y desde arriba.
+        repeat(2) { compose.onNodeWithContentDescription("Cambiar la vista").performClick() }
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        capture("03c-vista-frente")
+        compose.onNodeWithContentDescription("Cambiar la vista").performClick()
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        capture("03d-vista-derecha")
+        repeat(2) { compose.onNodeWithContentDescription("Cambiar la vista").performClick() }
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        capture("03e-vista-arriba")
+        compose.onNodeWithContentDescription("Cambiar la pintura").performClick()
+        Thread.sleep(500) // La pintura se guarda en DataStore (hilo aparte).
+        compose.onNodeWithContentDescription("Cambiar la vista").performClick()
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        capture("03f-pintura-negra")
+        compose.onNodeWithContentDescription("Cambiar el estilo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Cambiar la pintura").fetchSemanticsNodes().isEmpty() }
+        capture("03g-neon")
+        compose.onNodeWithContentDescription("Cambiar el estilo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Cambiar la pintura").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Motor").performClick()
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
